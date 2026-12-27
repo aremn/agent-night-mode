@@ -8,11 +8,13 @@ Leave your AI agents working overnight on a Windows PC that is dark and quiet. I
 - **The PC does not sleep**, so the network and the agents stay alive.
 - **It always puts your settings back**: in the morning, when you press a key, when the agents finish, after a crash and after a reboot.
 
+![The window with the settings](docs/window.gif)
+
 No installation, only PowerShell scripts for Windows 10 and 11. Administrator rights are needed only to stop the fans.
 
 ## Start
 
-Download the folder and double-click `Start night.cmd`. Choose what you want in the window and press **Turn on**. To end the night, press any key or move the mouse.
+[Download the zip](https://github.com/aremn/agent-night-mode/archive/refs/heads/main.zip), unpack it and double-click `Start night.cmd`. Windows may warn about a file from the internet. Choose what you want in the window and press **Turn on**. To end the night, press any key or move the mouse.
 
 The window remembers your choice in `config.psd1` and shows which fans and lights it found.
 
