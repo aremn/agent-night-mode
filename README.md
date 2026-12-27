@@ -68,7 +68,7 @@ At the start of the night the script looks for fans and lights by itself. What i
 
 | Hardware | State |
 | --- | --- |
-| Case fans on Gigabyte motherboards with GIGABYTE Control Center | Works on one board, X870 EAGLE WIFI7, for a whole night. The checks that decide when to leave the fans alone are newer and so far tested only on a simulated board |
+| Case fans on Gigabyte motherboards with GIGABYTE Control Center | Works. Tested on one board, X870 EAGLE WIFI7. The cases when it leaves the fans alone are tested only on a simulated board |
 | Lights with the open HID LampArray standard, the one behind Windows Dynamic Lighting | Written from the standard, **not tried on a real device yet** |
 | GK8110RGB keyboard | Works, but has to be [turned on by hand](examples/keyboard-gk8110rgb.ps1): it cannot report the light it had before |
 | Case fans on ASUS, MSI, ASRock and other motherboards | Not yet. Set a quiet fan curve in the BIOS once |
