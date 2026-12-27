@@ -59,9 +59,11 @@ Your own power plan is never edited. The night runs on a temporary copy of it. A
 
 ## Fans
 
-The script does not control fans. It makes less heat, and the fans follow. Stopping them while nobody is watching could overheat the PC.
+The script itself does not control fans. It makes less heat, and the fans follow.
 
-If the case is still loud, set a quiet fan curve in the BIOS once. On a cool processor it will then be quiet every night.
+On Gigabyte motherboards [`examples/fans-gigabyte.ps1`](examples/fans-gigabyte.ps1) can also stop the case fans for the night. It needs GIGABYTE Control Center, and Windows asks for administrator rights every evening. The CPU fan is left alone. Above 40 °C in the case the motherboard starts the fans by itself, even if Windows hangs. Your curves come back when the night ends. Tested on one board, X870 EAGLE WIFI7.
+
+On other boards set a quiet fan curve in the BIOS once.
 
 ## Good to know
 
