@@ -20,7 +20,14 @@
     # and they are not opened again in the morning.
     CloseApps = @()
 
-    # Your own commands for the start and the end of the night, for example a keyboard light.
+    # Stop the case fans if this motherboard is known and starts them by itself when it gets warm.
+    # Windows then asks for administrator rights every evening. Set $false if the PC has water cooling.
+    CaseFans = $true
+
+    # Turn off every light that can be found.
+    Lights = $true
+
+    # Your own commands for the start and the end of the night, for example a keyboard light from the examples folder.
     OnStart = ''
     OnEnd   = ''
 }

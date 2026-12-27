@@ -50,12 +50,25 @@ function Invoke-Own($Command) {
     try { & ([scriptblock]::Create($Command)) | Out-Null } catch { Write-Log "Your command failed: $_" }
 }
 
+# Every file in devices knows one kind of hardware: "off" for the night, "on" for the morning.
+# It prints what it has done, and nothing if this PC does not have that hardware.
+function Invoke-Devices($Kinds, $Action) {
+    foreach ($kind in $Kinds) {
+        $said = @(foreach ($file in Get-ChildItem (Join-Path $PSScriptRoot "devices\$kind-*.ps1")) {
+            try { & $file.FullName $Action } catch { "$($file.BaseName): $_" }
+        })
+        $said | ForEach-Object { Write-Log $_ }
+        if (-not $said -and $Action -eq 'off') { Write-Log "Found no $kind that can be turned off" }
+    }
+}
+
 # The only way back: after the morning, a key press, an error, a killed process or a reboot.
 function Restore-Settings {
     if (-not (Test-Path $StateFile)) { return $false }
     $before = Get-Content $StateFile -Raw | ConvertFrom-Json
     Invoke-PowerCfg /setactive $before.Plan
     if ((Invoke-PowerCfg /list) -match $NightPlan) { Invoke-PowerCfg /delete $NightPlan }
+    Invoke-Devices $before.Devices on
     Invoke-Own $before.OnEnd
     Remove-ItemProperty $RunOnce -Name AgentNightMode -ErrorAction SilentlyContinue
     Remove-Item $StateFile
@@ -79,7 +92,7 @@ if ($Restore) {
 
 if (-not $Config) { $Config = Join-Path $PSScriptRoot 'config.psd1' }
 $c = Import-PowerShellDataFile $Config
-$known = 'Until', 'WaitFor', 'MaxCpu', 'ScreenOff', 'WakeDistance', 'CloseApps', 'OnStart', 'OnEnd'
+$known = 'Until', 'WaitFor', 'MaxCpu', 'ScreenOff', 'WakeDistance', 'CloseApps', 'CaseFans', 'Lights', 'OnStart', 'OnEnd'
 $wrong = @($known | Where-Object { -not $c.ContainsKey($_) }) + @($c.Keys | Where-Object { $_ -notin $known })
 if ($wrong) { throw "Missing or unknown in ${Config}: $($wrong -join ', ')" }
 if ($c.MaxCpu -isnot [int] -or $c.MaxCpu -lt 10 -or $c.MaxCpu -gt 100) { throw 'MaxCpu must be a number from 10 to 100.' }
@@ -148,7 +161,8 @@ if (Restore-Settings) { Write-Log 'The last night had not put them back, done no
 
 # The night plan is a copy of the current one with a few changes. It is deleted in the morning.
 $plan = [regex]::Match((Invoke-PowerCfg /getactivescheme), '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}').Value
-@{ Plan = $plan; OnEnd = $c.OnEnd } | ConvertTo-Json | Set-Content $StateFile -Encoding UTF8
+$devices = @(if ($c.CaseFans) { 'fans' }; if ($c.Lights) { 'lights' })
+@{ Plan = $plan; Devices = $devices; OnEnd = $c.OnEnd } | ConvertTo-Json | Set-Content $StateFile -Encoding UTF8
 if (-not (Test-Path $RunOnce)) { New-Item $RunOnce | Out-Null }   # -Force would wipe what others keep there
 Set-ItemProperty $RunOnce -Name AgentNightMode -Value "powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`" -Restore"
 Start-Process powershell -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Guard"
@@ -173,6 +187,7 @@ foreach ($s in $settings) { Invoke-PowerCfg /setacvalueindex $NightPlan $s[0] $s
 
 Invoke-PowerCfg /setactive $NightPlan
 if ($c.CloseApps) { Get-Process $c.CloseApps -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction Continue }
+Invoke-Devices $devices off
 Invoke-Own $c.OnStart
 Write-Log "Night until $($end.ToString('HH:mm')), CPU up to $($c.MaxCpu)%. Any key ends it."
 if ($c.ScreenOff) {

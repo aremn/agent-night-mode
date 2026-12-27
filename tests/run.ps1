@@ -17,13 +17,13 @@ function Get-Setting($Name) { $all = @([regex]::Matches((powercfg /qh $night SUB
 function Wait-Until([scriptblock]$Condition) { for ($i = 0; $i -lt 60; $i++) { if (& $Condition) { return $true }; Start-Sleep -Milliseconds 250 }; $false }
 function Assert($What, $Ok) { if ($Ok) { "  ok    $What" } else { "  FAIL  $What"; $script:failed++ } }
 function New-Config($Changes) {
-    $c = @{ Until = "'23:59'"; WaitFor = '@()'; MaxCpu = 40; ScreenOff = '$false'; WakeDistance = 100000; CloseApps = '@()'; OnStart = "''"; OnEnd = "''" }
+    $c = @{ Until = "'23:59'"; WaitFor = '@()'; MaxCpu = 40; ScreenOff = '$false'; WakeDistance = 100000; CloseApps = '@()'; CaseFans = '$false'; Lights = '$false'; OnStart = "''"; OnEnd = "''" }
     foreach ($k in $Changes.Keys) { $c[$k] = $Changes[$k] }
     $path = Join-Path $dir "$([guid]::NewGuid()).psd1"
     "@{`n$(($c.Keys | ForEach-Object { "$_ = $($c[$_])" }) -join "`n")`n}" | Set-Content $path
     $path
 }
-function Start-Night($Arguments) { Start-Process powershell -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$script`" $Arguments" }
+function Start-Night($Arguments, $script = $script) { Start-Process powershell -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$script`" $Arguments" }
 function Assert-Back {
     Assert 'the plan and the startup entries are back' (Wait-Until { -not (Test-Path $state) -and (Get-Plan) -eq $plan -and -not (Test-Night) -and (Get-RunOnce) -eq $startup })
 }
@@ -66,6 +66,20 @@ Assert 'the night plan is still on' ((Get-Plan) -eq $night)
 $command = (Get-ItemProperty $runOnce).AgentNightMode      # what Windows runs at the next sign-in
 cmd /c $command
 Assert-Back
+
+'Fans and lights'
+$copy = Join-Path $dir 'copy'      # the same script with pretend hardware
+New-Item -ItemType Directory "$copy\devices" | Out-Null
+Copy-Item $script $copy
+"param(`$Action) Add-Content '$dir\fans' `$Action; 'pretend fans'" | Set-Content "$copy\devices\fans-a.ps1"
+"param(`$Action) Add-Content '$dir\broken' `$Action; throw 'pretend error'" | Set-Content "$copy\devices\fans-b.ps1"
+"param(`$Action) if (`$Action -eq 'on') { Set-Content '$dir\lights' 1 }" | Set-Content "$copy\devices\lights-a.ps1"
+$p = Start-Night "-Config `"$(New-Config @{ CaseFans = '$true'; Lights = '$true' })`"" "$copy\agent-night-mode.ps1"
+Assert 'the fans are off, a broken file does not stop the night' (Wait-Until { (Get-Content "$dir\fans", "$dir\broken" -ErrorAction SilentlyContinue).Count -eq 2 -and (Get-Plan) -eq $night })
+Assert 'the log says that no lights were found' (Wait-Until { (Get-Content (Join-Path $dir 'AgentNightMode\nights.log') -Raw) -match 'Found no lights' })
+Stop-Process $p.Id -Force
+Assert-Back
+Assert 'everything was turned on again after the script was killed' ("$(Get-Content "$dir\fans")" -eq 'off on' -and "$(Get-Content "$dir\broken")" -eq 'off on' -and (Test-Path "$dir\lights"))
 
 'A mistake in the settings'
 $p = Start-Night "-Config `"$(New-Config @{ MaxCpu = 400 })`""; $p.Handle | Out-Null; $p.WaitForExit()
