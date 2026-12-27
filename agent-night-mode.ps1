@@ -140,7 +140,7 @@ function Wait-Morning {
         if ((Get-Date) -ge $end) { return 'it is morning' }
         if ([NightInput]::Pressed()) { return 'somebody is at the computer' }
         $now = [NightInput]::Cursor()
-        if ([Math]::Abs($now.X - $origin.X) + [Math]::Abs($now.Y - $origin.Y) -gt $c.WakeDistance) { return 'somebody is at the computer' }
+        if ($c.WakeDistance -and [Math]::Abs($now.X - $origin.X) + [Math]::Abs($now.Y - $origin.Y) -gt $c.WakeDistance) { return 'somebody is at the computer' }
         if ($c.WaitFor -and (Get-Date) -ge $nextCheck) {
             if (-not (Get-Process $c.WaitFor -ErrorAction SilentlyContinue)) { return 'the agents have finished' }
             $nextCheck = (Get-Date).AddSeconds(5)

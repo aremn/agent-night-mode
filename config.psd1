@@ -14,6 +14,7 @@
     ScreenOff = $true
 
     # How far in pixels the mouse has to travel to end the night. A nudged table does not count.
+    # 0: the mouse does not end it, only a key or a click.
     WakeDistance = 150
 
     # Programs to close at the start. They are killed, so unsaved work in them is lost,

@@ -4,7 +4,7 @@
 # The motherboard follows the curves by itself: a fan that is off starts when the air in the case gets warm,
 # even if this script or Windows hangs.
 param(
-    [Parameter(Mandatory)][ValidateSet('off', 'on')][string]$Action,
+    [Parameter(Mandatory)][ValidateSet('find', 'off', 'on')][string]$Action,
     # Internal: the elevated process that changes the fans, waits for the night to end and puts them back.
     [string]$NightFile
 )
@@ -21,8 +21,13 @@ $ready = New-Object Threading.EventWaitHandle $false, 'AutoReset', 'Local\AgentN
 
 if (-not $NightFile) {
     $NightFile = Join-Path $dir 'before-the-night.json'
-    if ((Get-CimInstance Win32_BaseBoard).Manufacturer -notmatch 'Gigabyte') { return }
-    if (-not (Get-Service EasyTuneEngineService -ErrorAction SilentlyContinue)) { return 'Case fans: install GIGABYTE Control Center with its Fan Control to stop them' }
+    $board = Get-CimInstance Win32_BaseBoard
+    if ($board.Manufacturer -notmatch 'Gigabyte') { return }
+    if (-not (Get-Service EasyTuneEngineService -ErrorAction SilentlyContinue)) {
+        if ($Action -eq 'off') { 'Case fans: install GIGABYTE Control Center with its Fan Control to stop them' }
+        return
+    }
+    if ($Action -eq 'find') { return "Gigabyte $($board.Product)" }
     Start-Process powershell -Verb RunAs -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" off -NightFile `"$NightFile`""
     if (-not $ready.WaitOne(60000)) { throw "no answer, see fans.log in $dir" }
     return (Get-Content (Join-Path $dir 'fans.log') -Tail 1 -Encoding UTF8).Substring(21)

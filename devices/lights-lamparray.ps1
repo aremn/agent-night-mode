@@ -2,11 +2,12 @@
 # many newer keyboards, mice, headsets, motherboards and light strips. No administrator rights.
 # In the morning each device gets its own effect back.
 # Written from the standard (HID Usage Tables 1.4, page 0x59). Not tried on a real device yet.
-param([Parameter(Mandatory)][ValidateSet('off', 'on')][string]$Action)
+param([Parameter(Mandatory)][ValidateSet('find', 'off', 'on')][string]$Action)
 $ErrorActionPreference = 'Stop'
 
 $devices = @(Get-CimInstance Win32_PnPEntity -Filter "DeviceID LIKE 'HID%'" | Where-Object { $_.HardwareID -match 'UP:0059_U:0001' })
 if (-not $devices) { return }
+if ($Action -eq 'find') { return $devices.Name }
 
 Add-Type -TypeDefinition @'
 using System;

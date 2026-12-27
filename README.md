@@ -10,13 +10,13 @@ Leave your AI agents working overnight on a Windows PC that is dark and quiet. I
 
 No installation, only PowerShell scripts for Windows 10 and 11. Administrator rights are needed only to stop the fans.
 
-If you only need the PC to stay awake, [PowerToys Awake](https://learn.microsoft.com/windows/powertoys/awake) does that.
-
 ## Start
 
-Download the folder and double-click `Start night.cmd`. To end the night, press any key or move the mouse.
+Download the folder and double-click `Start night.cmd`. Choose what you want in the window and press **Turn on**. To end the night, press any key or move the mouse.
 
-From a terminal:
+The window remembers your choice in `config.psd1` and shows which fans and lights it found.
+
+Without the window, for example from Task Scheduler:
 
 ```powershell
 .\agent-night-mode.ps1               # until the time in config.psd1
@@ -28,7 +28,7 @@ If Windows does not let you run scripts, start it with `powershell -ExecutionPol
 
 ## Settings
 
-All of them are in [`config.psd1`](config.psd1).
+The window has the main ones. All of them are in [`config.psd1`](config.psd1).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -36,13 +36,13 @@ All of them are in [`config.psd1`](config.psd1).
 | `WaitFor` | none | End earlier, when none of these programs is running any more: `@('codex', 'node')` |
 | `MaxCpu` | `50` | The highest processor speed in percent. Lower is quieter |
 | `ScreenOff` | `$true` | Turn the screen off |
-| `WakeDistance` | `150` | How far in pixels the mouse has to move to end the night |
+| `WakeDistance` | `150` | How far in pixels the mouse has to move to end the night. `0`: only a key or a click ends it |
 | `CloseApps` | none | Programs to close at the start. They are killed, so save your work first |
 | `CaseFans` | `$true` | Stop the case fans, if that is safe on this motherboard |
 | `Lights` | `$true` | Turn off every light it can find |
 | `OnStart`, `OnEnd` | none | Your own commands, for example [a keyboard light](examples/keyboard-gk8110rgb.ps1) |
 
-To keep several sets of settings, copy the file and pass it with `-Config`.
+To keep several sets of settings, copy the file and pass it with `-Config`, to the window too: `window.ps1 -Config my.psd1`.
 
 ## How it puts everything back
 
@@ -81,6 +81,7 @@ It leaves all fans alone if something looks unusual: nothing spins on the CPU he
 
 One file in [`devices`](devices) is one kind of hardware. Its name starts with `fans-` or `lights-`, and the script runs it with one word:
 
+- `find` when the window opens. Print the name of what can be turned off. Print nothing if the PC does not have this hardware, and change nothing.
 - `off` when the night starts. Print one line about what you turned off. Print nothing if the PC does not have this hardware.
 - `on` when the night ends, also after a crash. Put back what was there before.
 
@@ -92,6 +93,12 @@ Most wanted:
 - lights through [OpenRGB](https://openrgb.org), which knows most brands
 - fan curves on ASUS and MSI motherboards
 - a check on a laptop
+
+## Similar projects
+
+- [MSINightMode](https://github.com/cameleonnbss/MSINightMode) is the closest one: it turns off the lights through OpenRGB, slows the fans down and restores both by a timer. It is made for MSI motherboards and leaves the screen and the processor as they are.
+- [PowerToys Awake](https://learn.microsoft.com/windows/powertoys/awake) only keeps the PC awake. If that is all you need, take it.
+- [Fan Control](https://github.com/Rem0o/FanControl.Releases) and [OpenRGB](https://openrgb.org) control fans and lights on far more hardware, but do not know about the night.
 
 ## Good to know
 
@@ -106,4 +113,4 @@ Most wanted:
 powershell -ExecutionPolicy Bypass -File tests\run.ps1
 ```
 
-Runs six short real nights with the screen on: a morning, a killed script, finished agents, a power cut, fans and lights, and a mistake in the settings. Your real fans and lights are not touched. Do not touch the keyboard for half a minute.
+Runs six short real nights with the screen on: a morning, a killed script, finished agents, a power cut, fans and lights, and a mistake in the settings. Your real fans and lights are not touched. Do not touch the keyboard for half a minute. `tests\window.ps1` checks the window and starts no night.
